@@ -49,9 +49,17 @@ fn main() {
             move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
                 // Für jedes Sample, das der Output braucht:
                 for sample in data {
-                    // Versuche, ein Sample aus dem Buffer zu holen
-                    *sample = consumer.try_pop().unwrap_or(0.0);
-                    // unwrap_or(0.0) = Wenn Buffer leer, Stille ausgeben
+                    let clean = consumer.try_pop().unwrap_or(0.0);
+
+					let threshold = 0.01;
+					let gated = if clean.abs() < threshold { 0.0 } else { clean };
+
+					let gain = 50.0;
+					let driven = clean * gain;
+
+					let distorted = driven.tanh();
+
+					*sample = distorted;
                 }
             },
             |err| eprintln!("Output-Fehler: {}", err),
